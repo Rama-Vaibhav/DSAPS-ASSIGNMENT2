@@ -347,8 +347,12 @@ template <typename T> class randomized_queue
         {
             // we need constant time O(1)< amortized time same same no different O(1+)
             // the idea is storing the value of whatever value we get through rand at last and popping it back and the one with last is stored into the idx which we get through rand
+             if(dq.size() == 0)
+            {       
+                throw runtime_error("Deque is empty. Cannot dequeue."); // Proper exception
+            }
+    
             T answer;
-            
             if(dq.size()==1)
             {
                 answer=dq.D(0);
