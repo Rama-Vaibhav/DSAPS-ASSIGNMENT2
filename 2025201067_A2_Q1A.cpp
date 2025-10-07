@@ -132,7 +132,7 @@ template <typename T> class deque
         {
             if (sizer == 0)
             {
-                cout << "pop_back not possible" << endl;
+                // cout << "pop_back not possible" << endl;
                 return;
             }
             LN* old_LN = end;
@@ -182,7 +182,7 @@ template <typename T> class deque
         void pop_front()
         {
             if (sizer == 0) {
-                cout << "pop front is not possible" << endl;
+                // cout << "pop front is not possible" << endl;
                 return;
             }
 
@@ -239,8 +239,10 @@ template <typename T> class deque
             int idx = (front_idx + n) % capacities;
             return arr[idx]->val;
         }
-
-
+        T& operator[](int n) 
+        {
+            return D(n);
+        }
         bool empty()
         {
             return sizer==0;
@@ -334,94 +336,182 @@ template <typename T> class deque
             return capacities;
         }
 };
-template <typename T> class randomized_queue
-{
-    private:
-        deque<T> dq;
-    public:
-        void enqueue(T x)
-        {
-            dq.push_back(x);
-        }
-        T dequeue()
-        {
-            // we need constant time O(1)< amortized time same same no different O(1+)
-            // the idea is storing the value of whatever value we get through rand at last and popping it back and the one with last is stored into the idx which we get through rand
-             if(dq.size() == 0)
-            {       
-                throw runtime_error("Deque is empty. Cannot dequeue."); // Proper exception
-            }
-    
-            T answer;
-            if(dq.size()==1)
-            {
-                answer=dq.D(0);
-                dq.pop_back();
-                return answer;
-            }
-            else 
-            {
-                int index=rand()%dq.size();
-                if(index!=dq.size()-1)
-                {
-                    T temp=dq.D(index);
-                    dq.D(index)=dq.D(dq.size()-1);
-                    dq.D(dq.size()-1)=temp;                
-                }
-                answer=dq.D(dq.size()-1);
-                dq.pop_back();
-                return answer;
-            }
-        }
-        T sample()
-        {
-            if(dq.empty())
-            {
-                return T{};
-            }
-            int index=rand()%dq.size();
-            return dq.D(index);
-        }
-};
 
-int main()
-{
-    randomized_queue<string> rq;
-    int option;
-    string input; // handles all types 
-    while(true)
-    {
-       cout<<"Choose an option \n 1. Enqueue \n 2.Dequeue \n 3. Sample"<<endl;
-       cout<<"if u want to exit please enter 0"<<endl;
-       cin>>option;      
-       bool EXIT_FLAG=false;
-       switch (option)
-       {
-        case 0:
-        EXIT_FLAG=true;
-        break;
-        case 1 :
-        cout<<"Enter Enqueue value: ";
-        cin>>input;
-        rq.enqueue(input);
-        break;
-        case 2:
-        input=rq.dequeue();
-        cout<<"Dequeue value: "<<input<<endl;
-        break;
-        case 3:
-        input=rq.sample();
-        cout<<"Sample value: "<<input<<endl;
-        break;
-        default:
-        break;
-       } 
-       if(EXIT_FLAG)
-       {
-            exit(0);
-            // they specifically told to end with exit 0
-       }
+int main() {
+    deque<int> dq;  // You can change T here if you want (e.g., deque<string>)
+    int choice;
 
+    // cout << "\n--- MENU DRIVEN PROGRAM FOR DEQUE IMPLEMENTATION ---\n";
+    // cout << "(Based on question operations 0–18)\n";
+
+    while (true) {
+        // cout << "\n----------------------------------------\n";
+        // cout << "0. Exit\n";
+        // cout << "1. deque() - Initialize empty deque\n";
+        // cout << "2. deque(n) - Initialize deque of length n (default values)\n";
+        // cout << "3. deque(n, x) - Initialize deque of length n with value x\n";
+        // cout << "4. push_back(x) - Add element at end\n";
+        // cout << "5. pop_back() - Remove element from end\n";
+        // cout << "6. push_front(x) - Add element at front\n";
+        // cout << "7. pop_front() - Remove element from front\n";
+        // cout << "8. front() - Get front element\n";
+        // cout << "9. back() - Get back element\n";
+        // cout << "10. D[n] - Get nth element\n";
+        // cout << "11. empty() - Check if deque is empty\n";
+        // cout << "12. size() - Get current size\n";
+        // cout << "13. resize(n) - Resize deque with default values\n";
+        // cout << "14. resize(n, d) - Resize deque with given value\n";
+        // cout << "15. reserve(n) - Change capacity to n (if larger)\n";
+        // cout << "16. shrink_to_fit() - Reduce capacity to size\n";
+        // cout << "17. clear() - Clear deque\n";
+        // cout << "18. capacity() - Get current capacity\n";
+        // cout << "----------------------------------------\n";
+        // cout << "Enter your choice: ";
+        cin >> choice;
+
+        if (choice == 0) {
+            // cout << "Exiting program...\n";
+            exit(0);  // specifically required
+        }
+
+        int n, x;
+
+        switch (choice) {
+            case 1: {
+                dq = deque<int>();
+                cout<<endl;
+                // cout << "Initialized empty deque.\n";
+                break;
+            }
+
+            case 2: {
+                // cout << "Enter n: ";
+                cin >> n;
+                dq = deque<int>(n);
+                cout<<endl;
+                // cout << "Deque initialized with default values (size = " << n << ").\n";
+                break;
+            }
+
+            case 3: {
+                // cout << "Enter n and value x: ";
+                cin >> n >> x;
+                dq = deque<int>(n, x);
+                cout<<endl;
+                // cout << "Deque initialized with value " << x << " (size = " << n << ").\n";
+                break;
+            }
+
+            case 4: {
+                // cout << "Enter value to push_back: ";
+                cin >> x;
+                dq.push_back(x);
+                // cout << "Pushed " << x << " at back.\n";
+                cout<<endl;
+                break;
+            }
+
+            case 5: {
+                dq.pop_back();
+                // cout << "Popped from back.\n";
+                cout<<endl;
+                break;
+            }
+
+            case 6: {
+                // cout << "Enter value to push_front: ";
+                cin >> x;
+                dq.push_front(x);
+                // cout << "Pushed " << x << " at front.\n";
+                cout<<endl;
+                break;
+            }
+
+            case 7: {
+                dq.pop_front();
+                // cout << "Popped from front.\n";
+                cout<<endl;
+                break;
+            }
+
+            case 8: {
+                cout  << dq.front() << endl;
+                break;
+            }
+
+            case 9: {
+                cout  << dq.back() << endl;
+                break;
+            }
+
+            case 10: {
+                // cout << "Enter index n: ";
+                cin >> n;
+                cout << dq.D(n) << endl;
+                break;
+            }
+
+            case 11: {
+                cout << (dq.empty() ? "1\n" : "0\n");
+                break;
+            }
+
+            case 12: {
+                cout << dq.size() << endl;
+                break;
+            }
+
+            case 13: {
+                // cout << "Enter new size n: ";
+                cin >> n;
+                dq.resize(n);
+                // cout << "Deque resized to " << n << " (default values filled).\n";
+                cout<<endl;
+                break;
+            }
+
+            case 14: {
+                // cout << "Enter new size n and value d: ";
+                cin >> n >> x;
+                dq.resize(n, x);
+                // cout << "Deque resized to " << n << " with value " << x << ".\n";
+                cout<<endl;
+                break;
+            }
+
+            case 15: {
+                // cout << "Enter new capacity n: ";
+                cin >> n;
+                dq.reserve(n);
+                // cout << "Capacity reserved to " << dq.capacity() << ".\n";
+                cout<<endl;
+                break;
+            }
+
+            case 16: {
+                dq.shrink_to_fit();
+                // cout << "Shrunk to fit. Capacity now " << dq.capacity() << ".\n";
+                cout<<endl;
+                break;
+            }
+
+            case 17: {
+                dq.clear();
+                // cout << "Deque cleared.\n";
+                cout<<endl;
+                break;
+            }
+
+            case 18: {
+                cout <<  dq.capacity() << endl;
+                break;
+            }
+
+            default:
+                cout << "Invalid option! Try again.\n";
+                break;
+        }
     }
+
     return 0;
 }

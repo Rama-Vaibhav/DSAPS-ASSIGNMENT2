@@ -92,13 +92,13 @@ This program solves three different variations of an optimal search problem usin
       * **Algorithm**: This part uses dynamic programming to find the minimum cost of a binary search tree. A 2D array `dp[i][j]` stores the minimum cost for a tree built from a sorted sub-array of keys `i` through `j`.
       * **Optimization**: The code uses the Knuth-Yao optimization. It maintains a second array, `optimal_root[i][j]`. When calculating `dp[i][j]`, the search for the optimal root `k` is restricted to the range between `optimal_root[i][j-1]` and `optimal_root[i+1][j]`, which reduces the complexity from O(n³) to O(n²).
 
-  * **Part 2: Basic Robot Costs**
+** Part 2: Basic Robot Costs **
 
-      * **Algorithm**: This part calculates the cost for a simple, fixed search sequence. It iterates from `i = 0` to `n-1`, calculates a cost for each item as `F[i] * (i+1)`, and adds it to a total `sum`.
+    Algorithm: This model introduces a physical robot where the cost is based purely on movement. It uses dynamic programming with memoization, defined by the state dp[i][j][start_pos]. This represents the minimum cost to search items in range [i, j] when the robot is currently at start_pos. A recursive function calculates the cost by trying every item k in the range as the next checkpoint. The cost for choosing k is the travel distance (abs(start_pos - k)) multiplied by the total frequency of the subproblem, plus the recursively calculated costs for the resulting subtrees.
 
-  * **Part 3: Full Realistic Model**
+** Part 3: Full Realistic Model**
 
-      * **Algorithm**: This part solves a more complex problem with specific costs for robot movement (`alpha`), scanning (`beta`), and reversing direction (`gamma`). It uses a 3D dynamic programming table `dp[i][j][dir]`. The third dimension, `dir`, tracks the robot's previous direction of movement (left or right) to correctly apply the reversal cost. The code iterates through all possible subproblems `[i, j]` and considers each element `k` within that range as the root. For each `k`, it calculates the total cost by considering two scenarios: searching the left subtree first and then the right, and vice-versa, referencing the `dp` table for the subproblem costs.
+    Algorithm: This is the most complex model, incorporating costs for movement (alpha), scanning (beta), direction reversal (gamma), and final return trips to the charger. The solution uses a 4D DP state, dp[i][j][start_pos][parent_dir], where parent_dir tracks the previous move's direction to correctly apply the gamma penalty. The main logic iterates through every item k as the initial root of the entire search plan. For each k, the total cost is the sum of: 1) the cost to find the item at k (including the return trip), and 2) the recursively calculated search path costs for the left and right subtrees.
 
 ### Compilation and Execution
 

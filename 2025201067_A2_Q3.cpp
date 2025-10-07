@@ -1,11 +1,16 @@
 #include<iostream>
 #include <cstdint>
 #include <climits>
+#include <functional> // Required for std::function
+#include <cmath>      // Required for std::abs
+
 using namespace std;
 typedef long long ll;
 
 const int MAXN = 85;
 const ll INF = (ll)4e18;
+ll F[MAXN];
+ll dp_part3[MAXN][MAXN][MAXN][3];
 
 // Part 1: Optimal Binary Search Tree
 void obst()
@@ -66,24 +71,74 @@ void obst()
     cout << dp[0][n-1] << endl;
 }
 
-// Part 2: Basic Robot Costs
+// Part 2: Basic Robot Costs (Replaced with new logic)
 void basic_robot_costs()
 {
     int n;
     cin >> n;
     ll F[n];
-    for(int i=0;i<n;i++)
+    for(int i=0; i<n; i++)
     {
-        cin>>F[i];
-        F[i]=F[i]*1LL*(i+1);
+        cin >> F[i];
     }
-    ll sum=0;
-    for(int i=0;i<n;i++)
-    {
-        sum+=F[i];
-    }
-    cout<<sum<<endl;
     
+    // Prefix sums for frequencies (for O(1) range sum queries)
+    ll prefix_sum[n + 1];
+    prefix_sum[0] = 0;
+    for (int i = 1; i <= n; i++)
+    {
+        prefix_sum[i] = prefix_sum[i - 1] + F[i - 1];
+    }
+
+    auto range_sum = [&](int l, int r) -> ll {
+        if (l > r) return 0;
+        return prefix_sum[r + 1] - prefix_sum[l];
+    };
+    
+    ll dp[MAXN][MAXN][MAXN];
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < n; j++) {
+            for (int k = 0; k <= n; k++) {
+                dp[i][j][k] = -1; // Use -1 to mark as uncomputed
+            }
+        }
+    }
+    
+    // Recursive solver with memoization
+    function<ll(int, int, int)> solve = 
+        [&](int i, int j, int start_pos) -> ll {
+        
+        if (i > j) {
+            return 0;
+        }
+        if (dp[i][j][start_pos] != -1) {
+            return dp[i][j][start_pos];
+        }
+
+        ll min_cost = INF;
+        ll current_sum_freq = range_sum(i, j);
+
+        // Iterate through each item 'k' in the range [i, j] as the root/first check
+        for (int k = i; k <= j; k++) {
+            // The bin position for item 'k' (0-indexed) is (k + 1)
+            ll move_cost = abs(start_pos - (k + 1));
+            
+            // Cost for this step: move cost * sum of frequencies of all items in the current subproblem
+            ll current_cost = current_sum_freq * move_cost;
+            
+            // Add costs from subproblems. The new starting position is the current root's bin (k + 1).
+            current_cost += solve(i, k - 1, k + 1); // Left subtree
+            current_cost += solve(k + 1, j, k + 1); // Right subtree
+            
+            // Update the minimum cost for the state (i, j, start_pos)
+            if(current_cost < min_cost) {
+                min_cost = current_cost;
+            }
+        }
+        return dp[i][j][start_pos] = min_cost;
+    };
+    // The initial call starts from the charger (position 0) for the full range of items [0, n-1]
+    cout << solve(0, n - 1, 0) << endl;
 }
 
 // Part 3: Full Realistic Model
@@ -91,100 +146,90 @@ void full_realistic_model()
 {
     int n;
     cin >> n;
-    ll F[MAXN];
-    for(int i = 1; i <= n; i++) cin >> F[i];
+    for(int i = 1; i <= n; i++) cin >> F[i]; // Reads into the global F array
     
     ll alpha, beta, gamma;
     cin >> alpha >> beta >> gamma;
-    
-    // dp[i][j][dir] = min cost to search interval [i,j]
-    // dir = 0: last move was left, dir = 1: last move was right
-    ll dp[MAXN][MAXN][2];
-    
-    for(int i = 0; i <= n; i++)
-        for(int j = 0; j <= n; j++)
-            dp[i][j][0] = dp[i][j][1] = INF;
-    
-    // Sum of frequencies
-    auto freq_sum = [&](int l, int r) -> ll {
-        ll sum = 0;
-        for(int i = l; i <= r; i++) sum += F[i];
-        return sum;
-    };
-    
-    // Base cases: single element
-    for(int i = 1; i <= n; i++)
-    {
-        // Cost: move to i, scan, return
-        ll cost = alpha * i + beta + alpha * i;
-        dp[i][i][0] = dp[i][i][1] = cost * F[i];
+
+    ll prefix_sum[MAXN];
+    prefix_sum[0] = 0;
+    for (int i = 1; i <= n; i++) {
+        prefix_sum[i] = prefix_sum[i - 1] + F[i];
     }
-    
-    // Fill DP
-    for(int len = 2; len <= n; len++)
-    {
-        for(int i = 1; i <= n - len + 1; i++)
-        {
-            int j = i + len - 1;
-            
-            // Try each k as root
-            for(int k = i; k <= j; k++)
-            {
-                // Cost to reach k, scan it, and return
-                ll root_cost = alpha * k + beta + alpha * k;
-                root_cost *= F[k];
-                
-                ll left_freq = (k > i) ? freq_sum(i, k-1) : 0;
-                ll right_freq = (k < j) ? freq_sum(k+1, j) : 0;
-                
-                // Case 1: Go left first, then right
-                if(k > i && k < j)
-                {
-                    // Left subtree: going left
-                    ll left_cost = dp[i][k-1][0];
-                    // Add movement cost from k
-                    left_cost += left_freq * (alpha + beta);
-                    
-                    // Right subtree: going right (reversal!)
-                    ll right_cost = dp[k+1][j][1];
-                    // Add movement + reversal cost
-                    right_cost += right_freq * (alpha + beta + gamma);
-                    
-                    ll total = root_cost + left_cost + right_cost;
-                    dp[i][j][0] = min(dp[i][j][0], total);
-                }
-                else if(k > i) // Only left
-                {
-                    ll left_cost = dp[i][k-1][0];
-                    left_cost += left_freq * (alpha + beta);
-                    dp[i][j][0] = min(dp[i][j][0], root_cost + left_cost);
-                }
-                else if(k < j) // Only right
-                {
-                    ll right_cost = dp[k+1][j][1];
-                    right_cost += right_freq * (alpha + beta);
-                    dp[i][j][1] = min(dp[i][j][1], root_cost + right_cost);
-                }
-                
-                // Case 2: Go right first, then left
-                if(k > i && k < j)
-                {
-                    // Right subtree: going right
-                    ll right_cost = dp[k+1][j][1];
-                    right_cost += right_freq * (alpha + beta);
-                    
-                    // Left subtree: going left (reversal!)
-                    ll left_cost = dp[i][k-1][0];
-                    left_cost += left_freq * (alpha + beta + gamma);
-                    
-                    ll total = root_cost + left_cost + right_cost;
-                    dp[i][j][1] = min(dp[i][j][1], total);
+    auto range_sum = [&](int l, int r) -> ll {
+        if (l > r) return 0;
+        return prefix_sum[r] - prefix_sum[l - 1];
+    };
+
+    const int DIR_LEFT = 0;
+    const int DIR_RIGHT = 1;
+    const int DIR_INITIAL = 2;
+
+    for (int i = 0; i <= n; i++) {
+        for (int j = 0; j <= n; j++) {
+            for (int k = 0; k <= n; k++) {
+                for (int d = 0; d < 3; d++) {
+                    dp_part3[i][j][k][d] = -1; // Uses the global dp array
                 }
             }
         }
     }
+
+    function<ll(int, int, int, int)> solve_subproblem = 
+        [&](int i, int j, int start_pos, int parent_dir) -> ll {
+        
+        if (i > j) {
+            return 0;
+        }
+        if (dp_part3[i][j][start_pos][parent_dir] != -1) {
+            return dp_part3[i][j][start_pos][parent_dir];
+        }
+
+        ll min_cost = INF;
+        ll current_sum_freq = range_sum(i, j);
+
+        for (int k = i; k <= j; k++) {
+            ll dist = abs(start_pos - k);
+            ll reversal_cost = 0;
+            int current_dir = (k < start_pos) ? DIR_LEFT : DIR_RIGHT;
+            
+            if (parent_dir != DIR_INITIAL && parent_dir != current_dir) {
+                reversal_cost = gamma;
+            }
+            
+            ll cost_per_visit = alpha * dist + beta + reversal_cost;
+            ll total_cost_for_k = current_sum_freq * cost_per_visit;
+            
+            total_cost_for_k += solve_subproblem(i, k - 1, k, current_dir);
+            total_cost_for_k += solve_subproblem(k + 1, j, k, current_dir);
+
+            if (total_cost_for_k < min_cost) {
+                min_cost = total_cost_for_k;
+            }
+        }
+        
+        return dp_part3[i][j][start_pos][parent_dir] = min_cost;
+    };
     
-    cout << min(dp[1][n][0], dp[1][n][1]) << endl;
+    ll min_total_cost = INF;
+
+    for (int k = 1; k <= n; k++) {
+        ll move_to_k = alpha * k;
+        ll scan_at_k = beta;
+        ll return_from_k = alpha * k;
+        ll cost_for_root_k_found = F[k] * (move_to_k + scan_at_k + return_from_k);
+
+        ll left_subtree_cost = solve_subproblem(1, k - 1, k, DIR_LEFT);
+        ll right_subtree_cost = solve_subproblem(k + 1, n, k, DIR_RIGHT);
+
+        ll current_total_cost = cost_for_root_k_found + left_subtree_cost + right_subtree_cost;
+
+        if (current_total_cost < min_total_cost) {
+            min_total_cost = current_total_cost;
+        }
+    }
+
+    cout << min_total_cost << endl;
 }
 
 int main()
